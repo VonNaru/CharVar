@@ -1,0 +1,11 @@
+<?php
+
+// Salin file ini menjadi config.local.php dan sesuaikan nilainya.
+// config.local.php sengaja tidak dilacak oleh Git.
+return [
+    'db_host' => 'localhost',
+    'db_name' => 'charvar',
+    'db_user' => 'root',
+    'db_pass' => '',
+    'base_url' => null,
+];
