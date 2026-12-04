@@ -20,6 +20,7 @@ $adalah_admin = ($user !== null && $user['role'] == 'admin');
 $menu = [
     ['home', 'index.php', 'Home'],
     ['characters', 'characters.php', 'Characters'],
+    ['games', 'games.php', 'Games'],
     ['favorites', 'favorites.php', 'Favorites'],
 ];
 if ($user !== null) {
