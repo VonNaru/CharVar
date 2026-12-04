@@ -10,8 +10,11 @@ $error_game = '';
 $isi_nama_karakter = '';
 $isi_game_dipilih = 0;
 $isi_nama_game = '';
+$isi_deskripsi_game = '';
+$error_deskripsi = '';
+$isi_deskripsi_edit = [];
 
-$daftar_game = ambil_semua("SELECT game_id, game_name FROM games ORDER BY game_name");
+$daftar_game = ambil_semua("SELECT game_id, game_name, description FROM games ORDER BY game_name");
 
 // ---------- PROSES FORM ----------
 // Halaman ini punya 2 form. Input tersembunyi "aksi" membedakan form mana yang dikirim.
@@ -43,10 +46,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     if ($aksi == 'game') {
         $nama = trim($_POST['nama'] ?? '');
+        $isi_deskripsi_game = trim($_POST['deskripsi'] ?? '');
         $isi_nama_game = $nama;
 
         if ($nama == '') {
             $error_game = 'Nama game wajib diisi.';
+        } elseif (mb_strlen($isi_deskripsi_game) > 1000) {
+            $error_game = 'Deskripsi maksimal 1000 karakter.';
         } elseif (ambil_satu("SELECT game_id FROM games WHERE game_name = ?", 's', [$nama]) !== null) {
             $error_game = 'Nama game itu sudah ada.';
         } else {
@@ -54,11 +60,28 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if ($hasil['error'] != '') {
                 $error_game = $hasil['error'];
             } else {
-                jalankan("INSERT INTO games (game_name, image_url) VALUES (?, ?)", 'ss', [$nama, $hasil['path']]);
+                jalankan("INSERT INTO games (game_name, image_url, description) VALUES (?, ?, ?)", 'sss', [$nama, $hasil['path'], $isi_deskripsi_game]);
                 set_pesan('ok', 'Game ' . $nama . ' ditambahkan.');
                 header('Location: create.php');
                 exit;
             }
+        }
+    }
+
+    if ($aksi == 'deskripsi_game') {
+        $game_id = (int)($_POST['game_id'] ?? 0);
+        $deskripsi = trim($_POST['deskripsi'] ?? '');
+        $isi_deskripsi_edit[$game_id] = $deskripsi;
+
+        if ($game_id < 1 || ambil_satu("SELECT game_id FROM games WHERE game_id = ?", 'i', [$game_id]) === null) {
+            $error_deskripsi = 'Game tidak ditemukan.';
+        } elseif (mb_strlen($deskripsi) > 1000) {
+            $error_deskripsi = 'Deskripsi maksimal 1000 karakter.';
+        } else {
+            jalankan("UPDATE games SET description = ? WHERE game_id = ?", 'si', [$deskripsi, $game_id]);
+            set_pesan('ok', 'Deskripsi game berhasil disimpan.');
+            header('Location: create.php');
+            exit;
         }
     }
 }
@@ -119,9 +142,39 @@ include '../header.php';
                 <p class="form-hint">Gunakan gambar potrait dengan rasio 9:16</p>
                 <img id="pratinjau_game" class="preview" alt="Pratinjau gambar" hidden>
             </div>
+
+            <label for="deskripsi_game">Deskripsi</label>
+            <div class="field">
+                <textarea id="deskripsi_game" name="deskripsi" rows="4" maxlength="1000" placeholder="Jelaskan game ini"><?= h($isi_deskripsi_game) ?></textarea>
+                <p class="form-hint">Maksimal 1000 karakter. Bisa diisi atau dilengkapi nanti.</p>
+            </div>
         </div>
         <div class="actions"><button type="submit" class="btn">Create</button></div>
     </form>
+</section>
+
+<section class="admin-box">
+    <h2>Edit deskripsi game</h2>
+    <?php if ($error_deskripsi != ''): ?>
+        <p class="form-error"><?= h($error_deskripsi) ?></p>
+    <?php endif; ?>
+    <?php if (count($daftar_game) == 0): ?>
+        <p class="empty">Belum ada game yang terdaftar.</p>
+    <?php else: ?>
+        <?php foreach ($daftar_game as $g): ?>
+            <form class="admin-form" method="post" style="margin-bottom:14px">
+                <input type="hidden" name="aksi" value="deskripsi_game">
+                <input type="hidden" name="game_id" value="<?= (int)$g['game_id'] ?>">
+                <div class="row">
+                    <label for="deskripsi_game_<?= (int)$g['game_id'] ?>"><?= h($g['game_name']) ?></label>
+                    <div class="field">
+                        <textarea id="deskripsi_game_<?= (int)$g['game_id'] ?>" name="deskripsi" rows="4" maxlength="1000" placeholder="Jelaskan game ini"><?= h($isi_deskripsi_edit[$g['game_id']] ?? $g['description']) ?></textarea>
+                    </div>
+                </div>
+                <div class="actions"><button type="submit" class="btn">Simpan deskripsi</button></div>
+            </form>
+        <?php endforeach; ?>
+    <?php endif; ?>
 </section>
 
 <?php include '../footer.php'; ?>
