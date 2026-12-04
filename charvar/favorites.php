@@ -1,53 +1,70 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
+// ============ HALAMAN FAVORITES (hanya untuk user yang login) ============
 
-$user   = require_login();
-$games  = get_games();
-$gameId = valid_game_id($games, (int)($_GET['game'] ?? 0));
+// ---------- 1. PERSIAPAN ----------
+require 'fungsi.php';
+wajib_login();                                      // tamu otomatis dikirim ke halaman login
 
-$sql = 'SELECT c.character_id, c.character_name, c.image_url, g.game_name,
+// ---------- 2. PARAMETER URL ----------
+$game_id = isset($_GET['game']) ? (int)$_GET['game'] : 0;
+
+// ---------- 3. AMBIL DATA ----------
+$daftar_game = ambil_semua("SELECT game_id, game_name, image_url FROM games ORDER BY game_name");
+
+// Tabel favorites digabung dengan characters dan games
+$sql = "SELECT c.character_id, c.character_name, c.image_url, g.game_name,
                (SELECT COUNT(*) FROM votes v WHERE v.character_id = c.character_id) AS total
         FROM favorites f
         JOIN characters c ON c.character_id = f.character_id
         JOIN games g ON g.game_id = c.game_id
-        WHERE f.user_id = ?' . ($gameId ? ' AND c.game_id = ?' : '') . '
-        ORDER BY f.created_at DESC';
-$st = db()->prepare($sql);
-$st->execute($gameId ? [$user['user_id'], $gameId] : [$user['user_id']]);
-$chars = $st->fetchAll();
-
-$vote     = user_vote_this_week((int)$user['user_id']);
-$used     = $vote !== null;
-$pickedId = $vote ? (int)$vote['character_id'] : null;
-
-$heading = 'All Games';
-foreach ($games as $g) {
-    if ((int)$g['game_id'] === $gameId) { $heading = $g['game_name']; }
+        WHERE f.user_id = " . (int)$user['user_id'];
+if ($game_id > 0) {
+    $sql .= " AND c.game_id = " . $game_id;
 }
+$sql .= " ORDER BY f.created_at DESC";
+$karakter = ambil_semua($sql);
 
-$pageTitle = 'Favorites';
-$active    = 'favorites';
-require __DIR__ . '/includes/header.php';
+$halaman_ini = 'favorites.php';
+$extra_query = '';
 
-page_head('Favorites', 'Karakter yang kamu tandai dengan bintang.');
-game_tabs($games, $gameId, 'favorites.php');
-render_quota();
+// ---------- 4. TAMPILKAN HTML ----------
+$judul_halaman = 'Favorites';
+$menu_aktif = 'favorites';
+include 'header.php';
 ?>
-<section class="panel panel-gray" aria-labelledby="fav-title">
+
+<div class="page-head">
+    <h1>Favorites</h1>
+    <p>Karakter yang kamu tandai dengan bintang.</p>
+</div>
+
+<?php include 'chip_game.php'; ?>
+<?php include 'kuota.php'; ?>
+
+<section class="panel">
     <div class="panel-head">
-        <h2 class="panel-title" id="fav-title"><?= e($heading) ?></h2>
+        <h2 class="panel-title">Favoritmu</h2>
         <div class="toolbar">
-            <input type="search" class="search" placeholder="Cari karakter" data-filter="#fav-grid" aria-label="Cari karakter favorit">
+            <input type="search" class="search" placeholder="Cari karakter" data-filter="#daftar-kartu" aria-label="Cari karakter favorit">
         </div>
     </div>
-    <div class="grid" id="fav-grid" data-remove-on-unfav>
-        <?php foreach ($chars as $c): ?>
-            <?php render_card($c, ['mode' => 'vote', 'fav' => true, 'used' => $used, 'picked' => $pickedId === (int)$c['character_id']]); ?>
+
+    <div class="grid" id="daftar-kartu" data-hapus-saat-unfav>
+        <?php foreach ($karakter as $c): ?>
+            <?php
+            $mode = 'vote';
+            $favorit = true;                        // semua yang tampil di sini pasti favorit
+            $dipilih = ((int)$c['character_id'] == $id_dipilih);
+            $halaman = 'favorites';
+            include 'kartu.php';
+            ?>
         <?php endforeach; ?>
     </div>
-    <p class="empty" data-empty-fav <?= $chars ? 'hidden' : '' ?>>
-        Belum ada favorit. Buka <a href="<?= e(url('characters.php')) ?>">Ingame Character</a> lalu klik bintang pada karakter yang kamu suka.
+
+    <p class="empty" data-empty-fav <?= count($karakter) > 0 ? 'hidden' : '' ?>>
+        Belum ada favorit. Buka <a href="characters.php">Characters</a> lalu klik bintang pada karakter yang kamu suka.
     </p>
     <p class="empty" data-empty-search hidden>Tidak ada favorit yang cocok dengan pencarianmu.</p>
 </section>
-<?php require __DIR__ . '/includes/footer.php'; ?>
+
+<?php include 'footer.php'; ?>

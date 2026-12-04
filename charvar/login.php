@@ -1,47 +1,66 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
+// ============ HALAMAN LOGIN ============
 
-if (current_user()) { redirect('index.php'); }
+require 'fungsi.php';
+
+if ($user !== null) {
+    header('Location: index.php');
+    exit;
+}
 
 $error = '';
-$identity = '';
+$isi_login = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_csrf();
-    $identity = trim((string)($_POST['identity'] ?? ''));
-    $password = (string)($_POST['password'] ?? '');
+// ---------- PROSES FORM ----------
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $isi_login = trim($_POST['identity'] ?? '');
+    $password = $_POST['password'] ?? '';
 
-    $st = db()->prepare('SELECT user_id, password, role FROM users WHERE username = ? OR email = ? LIMIT 1');
-    $st->execute([$identity, mb_strtolower($identity)]);
-    $u = $st->fetch();
+    // Cari user berdasarkan username ATAU email
+    $akun = ambil_satu(
+        "SELECT user_id, password, role FROM users WHERE username = ? OR email = ?",
+        'ss',
+        [$isi_login, strtolower($isi_login)]
+    );
 
-    if ($u && password_verify($password, $u['password'])) {
-        session_regenerate_id(true);
-        $_SESSION['uid'] = (int)$u['user_id'];
-        if (password_needs_rehash($u['password'], PASSWORD_DEFAULT)) {
-            $up = db()->prepare('UPDATE users SET password = ? WHERE user_id = ?');
-            $up->execute([password_hash($password, PASSWORD_DEFAULT), $u['user_id']]);
+    // password_verify() membandingkan password yang diketik dengan hash di database
+    if ($akun !== null && password_verify($password, $akun['password'])) {
+        session_regenerate_id(true);                // ganti id session demi keamanan
+        $_SESSION['user_id'] = $akun['user_id'];    // INILAH tanda user sudah login
+
+        if ($akun['role'] == 'admin') {
+            header('Location: admin/create.php');   // admin ke halaman Create
+        } else {
+            header('Location: index.php');          // user biasa ke beranda
         }
-        redirect($u['role'] === 'admin' ? 'admin/create.php' : 'index.php');
+        exit;
     }
     $error = 'Username/email atau password salah.';
 }
 
-$pageTitle = 'Login';
+// ---------- TAMPILKAN HTML ----------
+$judul_halaman = 'Login';
 $bare = true;
-require __DIR__ . '/includes/header.php';
+include 'header.php';
 ?>
+
 <section class="form-card">
     <h1 class="form-title">Welcome back to CharVar</h1>
-    <?php if ($error): ?><p class="form-error" role="alert"><?= e($error) ?></p><?php endif; ?>
+
+    <?php if ($error != ''): ?>
+        <p class="form-error"><?= h($error) ?></p>
+    <?php endif; ?>
+
     <form method="post">
-        <?= csrf_field() ?>
         <label for="identity">Username atau email</label>
-        <input id="identity" name="identity" type="text" value="<?= e($identity) ?>" required autocomplete="username">
+        <input id="identity" name="identity" type="text" value="<?= h($isi_login) ?>" required>
+
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" required autocomplete="current-password">
+        <input id="password" name="password" type="password" required>
+
         <button type="submit" class="btn btn-block">Login</button>
     </form>
-    <p class="form-alt"><a href="<?= e(url('register.php')) ?>">Belum punya akun? Sign up</a></p>
+    <p class="form-alt"><a href="register.php">Belum punya akun? Sign up</a></p>
 </section>
-<?php require __DIR__ . '/includes/footer.php'; ?>
+
+<?php include 'footer.php'; ?>

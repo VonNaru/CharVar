@@ -1,109 +1,114 @@
 <?php
-require __DIR__ . '/../includes/bootstrap.php';
+// ============ ADMIN: HAPUS KARAKTER & GAME ============
 
-require_admin();
+$root = '../';
+require '../fungsi.php';
+wajib_admin();
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_csrf();
-    $action = $_POST['action'] ?? '';
-    try {
-        if ($action === 'character') {
-            $id = (int)($_POST['character_id'] ?? 0);
-            $st = db()->prepare('SELECT character_name, image_url FROM characters WHERE character_id = ?');
-            $st->execute([$id]);
-            $row = $st->fetch();
-            if ($row) {
-                db()->prepare('DELETE FROM characters WHERE character_id = ?')->execute([$id]);
-                delete_upload($row['image_url']);
-                flash_set('ok', 'Karakter ' . $row['character_name'] . ' dihapus.');
-            } else {
-                flash_set('err', 'Karakter tidak ditemukan.');
-            }
-        } elseif ($action === 'game') {
-            $id = (int)($_POST['game_id'] ?? 0);
-            $st = db()->prepare('SELECT game_name, image_url FROM games WHERE game_id = ?');
-            $st->execute([$id]);
-            $row = $st->fetch();
-            $cnt = db()->prepare('SELECT COUNT(*) FROM characters WHERE game_id = ?');
-            $cnt->execute([$id]);
-            if (!$row) {
-                flash_set('err', 'Game tidak ditemukan.');
-            } elseif ((int)$cnt->fetchColumn() > 0) {
-                flash_set('err', 'Game ' . $row['game_name'] . ' masih punya karakter. Hapus karakternya dulu.');
-            } else {
-                db()->prepare('DELETE FROM games WHERE game_id = ?')->execute([$id]);
-                delete_upload($row['image_url']);
-                flash_set('ok', 'Game ' . $row['game_name'] . ' dihapus.');
-            }
+// ---------- PROSES FORM (hapus) ----------
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $aksi = $_POST['aksi'] ?? '';
+
+    if ($aksi == 'karakter') {
+        $id = (int)($_POST['character_id'] ?? 0);
+        $baris = ambil_satu("SELECT character_name, image_url FROM characters WHERE character_id = ?", 'i', [$id]);
+        if ($baris === null) {
+            set_pesan('err', 'Karakter tidak ditemukan.');
+        } else {
+            // Vote dan favorit karakter ini ikut terhapus otomatis (ON DELETE CASCADE di database)
+            jalankan("DELETE FROM characters WHERE character_id = ?", 'i', [$id]);
+            hapus_gambar($baris['image_url']);
+            set_pesan('ok', 'Karakter ' . $baris['character_name'] . ' dihapus.');
         }
-    } catch (PDOException $ex) {
-        flash_set('err', 'Penghapusan gagal. Coba lagi.');
     }
-    $back = 'admin/delete.php';
-    if (!empty($_POST['game_filter'])) { $back .= '?game=' . (int)$_POST['game_filter']; }
-    redirect($back);
+
+    if ($aksi == 'game') {
+        $id = (int)($_POST['game_id'] ?? 0);
+        $baris = ambil_satu("SELECT game_name, image_url FROM games WHERE game_id = ?", 'i', [$id]);
+        $jumlah = ambil_satu("SELECT COUNT(*) AS n FROM characters WHERE game_id = ?", 'i', [$id]);
+        if ($baris === null) {
+            set_pesan('err', 'Game tidak ditemukan.');
+        } elseif ($jumlah['n'] > 0) {
+            set_pesan('err', 'Game ' . $baris['game_name'] . ' masih punya karakter. Hapus karakternya dulu.');
+        } else {
+            jalankan("DELETE FROM games WHERE game_id = ?", 'i', [$id]);
+            hapus_gambar($baris['image_url']);
+            set_pesan('ok', 'Game ' . $baris['game_name'] . ' dihapus.');
+        }
+    }
+
+    header('Location: delete.php');
+    exit;
 }
 
-$games  = get_games();
-$gameId = valid_game_id($games, (int)($_GET['game'] ?? 0));
+// ---------- AMBIL DATA ----------
+$game_id = isset($_GET['game']) ? (int)$_GET['game'] : 0;
+$daftar_game = ambil_semua("SELECT g.game_id, g.game_name, g.image_url, COUNT(c.character_id) AS jumlah
+                            FROM games g LEFT JOIN characters c ON c.game_id = g.game_id
+                            GROUP BY g.game_id, g.game_name, g.image_url ORDER BY g.game_name");
 
-$sql = 'SELECT c.character_id, c.character_name, c.image_url, g.game_name
-        FROM characters c JOIN games g ON g.game_id = c.game_id'
-     . ($gameId ? ' WHERE c.game_id = ?' : '') . ' ORDER BY c.character_name';
-$st = db()->prepare($sql);
-$st->execute($gameId ? [$gameId] : []);
-$chars = $st->fetchAll();
-
-$counts = [];
-foreach (db()->query('SELECT game_id, COUNT(*) AS n FROM characters GROUP BY game_id')->fetchAll() as $r) {
-    $counts[(int)$r['game_id']] = (int)$r['n'];
+$sql = "SELECT c.character_id, c.character_name, c.image_url, g.game_name
+        FROM characters c JOIN games g ON g.game_id = c.game_id";
+if ($game_id > 0) {
+    $sql .= " WHERE c.game_id = " . $game_id;
 }
+$sql .= " ORDER BY c.character_name";
+$karakter = ambil_semua($sql);
 
-$pageTitle = 'Delete';
-$active    = 'delete';
-require __DIR__ . '/../includes/header.php';
+$halaman_ini = 'delete.php';
+$extra_query = '';
 
-game_tabs($games, $gameId, 'admin/delete.php');
+// ---------- TAMPILKAN HTML ----------
+$judul_halaman = 'Delete';
+$menu_aktif = 'delete';
+include '../header.php';
 ?>
-<section class="panel" aria-labelledby="del-title">
+
+<?php include '../chip_game.php'; ?>
+
+<section class="panel">
     <div class="panel-head">
-        <input type="search" class="search" placeholder="Search your character....." data-filter="#del-grid" aria-label="Cari karakter">
-        <h2 class="panel-title" id="del-title">Hapus karakter</h2>
+        <h2 class="panel-title">Hapus karakter</h2>
+        <div class="toolbar">
+            <input type="search" class="search" placeholder="Cari karakter" data-filter="#daftar-kartu" aria-label="Cari karakter">
+        </div>
     </div>
-    <?php if (!$chars): ?>
+    <?php if (count($karakter) == 0): ?>
         <p class="empty">Belum ada karakter. Tambahkan lewat menu Create.</p>
     <?php else: ?>
-        <div class="grid" id="del-grid">
-            <?php foreach ($chars as $c): render_card($c, ['mode' => 'delete']); endforeach; ?>
+        <div class="grid" id="daftar-kartu">
+            <?php foreach ($karakter as $c): ?>
+                <?php $mode = 'delete'; include '../kartu.php'; ?>
+            <?php endforeach; ?>
         </div>
         <p class="empty" data-empty-search hidden>Tidak ada karakter yang cocok dengan pencarianmu.</p>
     <?php endif; ?>
 </section>
 
-<h2 class="page-title" style="margin-top:28px">Kelola game</h2>
+<h2 class="page-title">Kelola game</h2>
 <div class="table-wrap">
     <table>
-        <thead><tr><th scope="col">Game</th><th scope="col">Jumlah karakter</th><th scope="col">Aksi</th></tr></thead>
+        <thead><tr><th>Game</th><th>Jumlah karakter</th><th>Aksi</th></tr></thead>
         <tbody>
-        <?php foreach ($games as $g): $n = $counts[(int)$g['game_id']] ?? 0; ?>
-            <tr>
-                <td><?= e($g['game_name']) ?></td>
-                <td><?= $n ?></td>
-                <td>
-                    <?php if ($n > 0): ?>
-                        <span class="hint">Hapus karakternya dulu</span>
-                    <?php else: ?>
-                        <form method="post" data-confirm="Hapus game <?= e($g['game_name']) ?>?">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="action" value="game">
-                            <input type="hidden" name="game_id" value="<?= (int)$g['game_id'] ?>">
-                            <button type="submit" class="btn-pill btn-danger">DELETE</button>
-                        </form>
-                    <?php endif; ?>
-                </td>
-            </tr>
-        <?php endforeach; ?>
+            <?php foreach ($daftar_game as $g): ?>
+                <tr>
+                    <td><?= h($g['game_name']) ?></td>
+                    <td><?= (int)$g['jumlah'] ?></td>
+                    <td>
+                        <?php if ($g['jumlah'] > 0): ?>
+                            <span class="hint">Hapus karakternya dulu</span>
+                        <?php else: ?>
+                            <form method="post" data-confirm="Hapus game <?= h($g['game_name']) ?>?">
+                                <input type="hidden" name="aksi" value="game">
+                                <input type="hidden" name="game_id" value="<?= (int)$g['game_id'] ?>">
+                                <button type="submit" class="btn btn-sm btn-danger">DELETE</button>
+                            </form>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
         </tbody>
     </table>
 </div>
-<?php require __DIR__ . '/../includes/footer.php'; ?>
+
+<?php include '../footer.php'; ?>

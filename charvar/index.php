@@ -1,68 +1,95 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
+// ============ HALAMAN BERANDA ============
+// Alur halaman ini: (1) persiapan -> (2) baca parameter URL -> (3) ambil data -> (4) tampilkan HTML
 
-$user   = current_user();
-$games  = get_games();
-$gameId = valid_game_id($games, (int)($_GET['game'] ?? 0));
-$period = (($_GET['period'] ?? 'all') === 'week') ? 'week' : 'all';
+// ---------- 1. PERSIAPAN ----------
+require 'fungsi.php';
 
-$rows = leaderboard($gameId ?: null, $period === 'week' ? week_range(0) : null, 50);
-
-$lastWeek = leaderboard($gameId ?: null, week_range(-1), 1);
-$winner   = ($lastWeek && (int)$lastWeek[0]['total'] > 0) ? $lastWeek[0] : null;
-
-$stats = db()->query(
-    'SELECT (SELECT COUNT(*) FROM characters) AS chars, (SELECT COUNT(*) FROM games) AS games,
-            (SELECT COUNT(*) FROM votes) AS votes, (SELECT COUNT(*) FROM users) AS users'
-)->fetch();
-
-$hubs = db()->query(
-    'SELECT g.game_id, g.game_name, g.image_url, COUNT(c.character_id) AS n
-     FROM games g LEFT JOIN characters c ON c.game_id = g.game_id
-     GROUP BY g.game_id, g.game_name, g.image_url ORDER BY g.game_name'
-)->fetchAll();
-
-// Podium = peringkat teratas yang sudah punya vote; sisanya masuk daftar.
-$podium = [];
-foreach (array_slice($rows, 0, 3) as $r) {
-    if ((int)$r['total'] > 0) { $podium[] = $r; }
+// ---------- 2. BACA PARAMETER DARI URL (contoh: index.php?game=2&period=week) ----------
+$game_id = 0;                                   // 0 = semua game
+if (isset($_GET['game'])) {
+    $game_id = (int)$_GET['game'];              // (int) memastikan nilainya angka
 }
-$rest   = array_slice($rows, count($podium));
-$maxVal = $rows ? max(1, (int)$rows[0]['total']) : 1;
+$periode = 'semua';                             // 'semua' = sepanjang masa
+if (isset($_GET['period']) && $_GET['period'] == 'week') {
+    $periode = 'minggu_ini';
+}
 
-$title = $period === 'week' ? 'Most Voted This Week' : 'Most Voted of All Time';
-$keep  = $period === 'week' ? ['period' => 'week'] : [];
+// ---------- 3. AMBIL DATA DARI DATABASE ----------
+$daftar_game = ambil_semua("SELECT game_id, game_name, image_url FROM games ORDER BY game_name");
+$leaderboard = ambil_leaderboard($game_id, $periode, 50);
 
-$pageTitle = 'Beranda';
-$active    = 'home';
-require __DIR__ . '/includes/header.php';
+// Pemenang minggu lalu = peringkat 1 pada minggu lalu (jika ada vote)
+$juara_lalu = ambil_leaderboard($game_id, 'minggu_lalu', 1);
+$pemenang = null;
+if (count($juara_lalu) > 0 && $juara_lalu[0]['total'] > 0) {
+    $pemenang = $juara_lalu[0];
+}
+
+// Angka statistik untuk hero
+$stat = ambil_satu("SELECT (SELECT COUNT(*) FROM characters) AS karakter,
+                           (SELECT COUNT(*) FROM games) AS game,
+                           (SELECT COUNT(*) FROM votes) AS vote,
+                           (SELECT COUNT(*) FROM users) AS pemain");
+
+// Kartu pilihan game + jumlah karakternya
+$daftar_hub = ambil_semua("SELECT g.game_id, g.game_name, g.image_url, COUNT(c.character_id) AS jumlah
+                           FROM games g LEFT JOIN characters c ON c.game_id = g.game_id
+                           GROUP BY g.game_id, g.game_name, g.image_url ORDER BY g.game_name");
+
+// Pisahkan 3 teratas (podium) dari sisanya. Podium hanya untuk yang sudah punya vote.
+$podium = [];
+$sisa = [];
+foreach ($leaderboard as $urutan => $baris) {
+    if ($urutan < 3 && $baris['total'] > 0) {
+        $podium[] = $baris;
+    } else {
+        $sisa[] = $baris;
+    }
+}
+
+// Untuk lebar bar: vote tertinggi = 100%
+$vote_tertinggi = 1;
+if (count($leaderboard) > 0 && $leaderboard[0]['total'] > 0) {
+    $vote_tertinggi = (int)$leaderboard[0]['total'];
+}
+
+$judul_tabel = ($periode == 'minggu_ini') ? 'Most Voted This Week' : 'Most Voted of All Time';
+$extra_query = ($periode == 'minggu_ini') ? 'period=week' : '';
+$halaman_ini = 'index.php';
+
+// ---------- 4. TAMPILKAN HTML ----------
+$judul_halaman = 'Beranda';
+$menu_aktif = 'home';
+include 'header.php';
 ?>
-<section class="hero" aria-labelledby="hero-title">
+
+<section class="hero">
     <p class="eyebrow">Leaderboard karakter game</p>
-    <h1 id="hero-title">Vote karakter favoritmu dan pantau siapa yang memimpin.</h1>
+    <h1>Vote karakter favoritmu dan pantau siapa yang memimpin.</h1>
     <p class="lead">Setiap akun punya satu suara per minggu. Peringkat diperbarui langsung dan di-reset tiap Senin pukul 00:00.</p>
     <div class="hero-cta">
-        <a class="btn" href="<?= e(url('characters.php')) ?>">Mulai vote</a>
-        <?php if (!$user): ?><a class="btn btn-ghost" href="<?= e(url('register.php')) ?>">Buat akun gratis</a><?php endif; ?>
+        <a class="btn" href="characters.php">Mulai vote</a>
+        <?php if ($user === null): ?>
+            <a class="btn btn-ghost" href="register.php">Buat akun gratis</a>
+        <?php endif; ?>
     </div>
     <div class="stats">
-        <div class="stat"><b><?= fmt_num((int)$stats['chars']) ?></b><span>Karakter</span></div>
-        <div class="stat"><b><?= fmt_num((int)$stats['games']) ?></b><span>Game</span></div>
-        <div class="stat"><b><?= fmt_num((int)$stats['votes']) ?></b><span>Total vote</span></div>
-        <div class="stat"><b><?= fmt_num((int)$stats['users']) ?></b><span>Pemain</span></div>
-        <div class="stat" data-reset="<?= next_reset_ms() ?>" data-now="<?= (int)(microtime(true) * 1000) ?>">
-            <b data-countdown>--:--:--</b><span>Kuota mingguan reset</span>
-        </div>
+        <div class="stat"><b><?= $stat['karakter'] ?></b><span>Karakter</span></div>
+        <div class="stat"><b><?= $stat['game'] ?></b><span>Game</span></div>
+        <div class="stat"><b><?= $stat['vote'] ?></b><span>Total vote</span></div>
+        <div class="stat"><b><?= $stat['pemain'] ?></b><span>Pemain</span></div>
+        <div class="stat" data-reset="<?= $reset_detik ?>"><b data-countdown>--:--:--</b><span>Kuota mingguan reset</span></div>
     </div>
 </section>
 
-<?php if ($hubs): ?>
+<?php if (count($daftar_hub) > 0): ?>
     <div class="sec-head"><div><h2>Pilih game</h2><p>Lihat semua karakter dari game favoritmu.</p></div></div>
     <div class="hubs">
-        <?php foreach ($hubs as $h): ?>
-            <a class="hub" href="<?= e(url('characters.php?game=' . (int)$h['game_id'])) ?>">
-                <span class="hub-art"><?= portrait($h['image_url'], $h['game_name'], true) ?></span>
-                <span class="hub-info"><strong><?= e($h['game_name']) ?></strong><small><?= (int)$h['n'] ?> karakter</small></span>
+        <?php foreach ($daftar_hub as $hub): ?>
+            <a class="hub" href="characters.php?game=<?= (int)$hub['game_id'] ?>">
+                <span class="hub-art"><?= gambar($hub['image_url'], $hub['game_name']) ?></span>
+                <span class="hub-info"><strong><?= h($hub['game_name']) ?></strong><small><?= (int)$hub['jumlah'] ?> karakter</small></span>
             </a>
         <?php endforeach; ?>
     </div>
@@ -70,71 +97,78 @@ require __DIR__ . '/includes/header.php';
 
 <div class="sec-head"><div><h2>Leaderboard</h2><p>Peringkat berdasarkan jumlah vote.</p></div></div>
 
-<?php if ($winner): ?>
-    <section class="winner" aria-labelledby="winner-title">
-        <div class="winner-art"><?= portrait($winner['image_url'], $winner['character_name'], true) ?></div>
+<?php if ($pemenang !== null): ?>
+    <section class="winner">
+        <div class="winner-art"><?= gambar($pemenang['image_url'], $pemenang['character_name']) ?></div>
         <div>
-            <p class="winner-tag" id="winner-title">Pemenang Minggu Lalu</p>
-            <p class="winner-name"><?= e($winner['character_name']) ?></p>
-            <p class="winner-meta"><?= e($winner['game_name']) ?>, <?= (int)$winner['total'] ?> vote</p>
+            <p class="winner-tag">Pemenang Minggu Lalu</p>
+            <p class="winner-name"><?= h($pemenang['character_name']) ?></p>
+            <p class="winner-meta"><?= h($pemenang['game_name']) ?>, <?= (int)$pemenang['total'] ?> vote</p>
         </div>
     </section>
 <?php else: ?>
     <p class="winner-empty">Belum ada pemenang minggu lalu karena belum ada vote yang masuk.</p>
 <?php endif; ?>
 
-<?php game_tabs($games, $gameId, 'index.php', $keep); ?>
+<?php include 'chip_game.php'; ?>
 
-<section class="panel" aria-labelledby="lb-title">
+<section class="panel">
     <div class="panel-head">
-        <h2 class="panel-title" id="lb-title"><?= e($title) ?></h2>
+        <h2 class="panel-title"><?= $judul_tabel ?></h2>
         <div class="toolbar">
-            <input type="search" class="search" placeholder="Cari karakter" data-filter="#lb-list" aria-label="Cari karakter">
-            <div class="seg" role="group" aria-label="Periode peringkat">
-                <a href="<?= e(url('index.php' . ($gameId ? '?game=' . $gameId : ''))) ?>" class="<?= $period === 'all' ? 'is-active' : '' ?>">All-Time</a>
-                <a href="<?= e(url('index.php?period=week' . ($gameId ? '&game=' . $gameId : ''))) ?>" class="<?= $period === 'week' ? 'is-active' : '' ?>">Minggu Ini</a>
+            <input type="search" class="search" placeholder="Cari karakter" data-filter="#daftar-peringkat" aria-label="Cari karakter">
+            <div class="seg">
+                <a href="index.php<?= $game_id > 0 ? '?game=' . $game_id : '' ?>" class="<?= $periode == 'semua' ? 'is-active' : '' ?>">All-Time</a>
+                <a href="index.php?period=week<?= $game_id > 0 ? '&game=' . $game_id : '' ?>" class="<?= $periode == 'minggu_ini' ? 'is-active' : '' ?>">Minggu Ini</a>
             </div>
         </div>
     </div>
 
-    <?php if (!$rows): ?>
+    <?php if (count($leaderboard) == 0): ?>
         <p class="empty">Belum ada karakter di game ini. Admin bisa menambahkannya lewat menu Create.</p>
     <?php else: ?>
-        <div id="lb-list">
-            <?php if ($podium): ?>
+        <div id="daftar-peringkat">
+
+            <?php if (count($podium) > 0): ?>
                 <div class="podium">
                     <?php foreach ($podium as $i => $r): ?>
-                        <article class="pod pod-<?= $i + 1 ?>" data-name="<?= e(mb_strtolower($r['character_name'] . ' ' . $r['game_name'])) ?>">
-                            <span class="pod-rank" aria-label="Peringkat <?= $i + 1 ?>"><?= $i + 1 ?></span>
-                            <div class="pod-art"><?= portrait($r['image_url'], $r['character_name'], true) ?></div>
+                        <article class="pod pod-<?= $i + 1 ?>" data-name="<?= h(strtolower($r['character_name'] . ' ' . $r['game_name'])) ?>">
+                            <span class="pod-rank"><?= $i + 1 ?></span>
+                            <div class="pod-art"><?= gambar($r['image_url'], $r['character_name']) ?></div>
                             <div class="pod-info">
-                                <h3><?= e($r['character_name']) ?></h3>
-                                <p><?= e($r['game_name']) ?></p>
-                                <p class="pod-votes"><b><?= fmt_num((int)$r['total']) ?></b> vote</p>
+                                <h3><?= h($r['character_name']) ?></h3>
+                                <p><?= h($r['game_name']) ?></p>
+                                <p class="pod-votes"><b><?= (int)$r['total'] ?></b> vote</p>
                             </div>
                         </article>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
 
-            <?php if ($rest): ?>
+            <?php if (count($sisa) > 0): ?>
                 <ol class="lb">
-                    <?php foreach ($rest as $i => $r): $rank = count($podium) + $i + 1; $pct = (int)round(((int)$r['total'] / $maxVal) * 100); ?>
-                        <li class="lb-row" data-name="<?= e(mb_strtolower($r['character_name'] . ' ' . $r['game_name'])) ?>">
-                            <span class="lb-rank" aria-label="Peringkat <?= $rank ?>"><?= $rank ?></span>
-                            <div class="lb-thumb"><?= portrait($r['image_url'], $r['character_name'], true) ?></div>
+                    <?php foreach ($sisa as $i => $r): ?>
+                        <?php
+                        $peringkat = count($podium) + $i + 1;
+                        $lebar_bar = round(($r['total'] / $vote_tertinggi) * 100);
+                        ?>
+                        <li class="lb-row" data-name="<?= h(strtolower($r['character_name'] . ' ' . $r['game_name'])) ?>">
+                            <span class="lb-rank"><?= $peringkat ?></span>
+                            <div class="lb-thumb"><?= gambar($r['image_url'], $r['character_name']) ?></div>
                             <div class="lb-main">
-                                <span class="lb-name"><?= e($r['character_name']) ?></span>
-                                <span class="lb-game"><?= e($r['game_name']) ?></span>
-                                <span class="bar" aria-hidden="true"><span style="width:<?= $pct ?>%"></span></span>
+                                <span class="lb-name"><?= h($r['character_name']) ?></span>
+                                <span class="lb-game"><?= h($r['game_name']) ?></span>
+                                <span class="bar"><span style="width:<?= $lebar_bar ?>%"></span></span>
                             </div>
-                            <span class="lb-votes"><b><?= fmt_num((int)$r['total']) ?></b> vote</span>
+                            <span class="lb-votes"><b><?= (int)$r['total'] ?></b> vote</span>
                         </li>
                     <?php endforeach; ?>
                 </ol>
             <?php endif; ?>
+
         </div>
         <p class="empty" data-empty-search hidden>Tidak ada karakter yang cocok dengan pencarianmu.</p>
     <?php endif; ?>
 </section>
-<?php require __DIR__ . '/includes/footer.php'; ?>
+
+<?php include 'footer.php'; ?>

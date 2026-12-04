@@ -1,28 +1,48 @@
 <?php
-require __DIR__ . '/includes/bootstrap.php';
+// ============ GANTI NICKNAME ============
+// Nickname = kolom username di tabel users.
 
-$user = require_login();
+require 'fungsi.php';
+wajib_login();
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_csrf();
-    $name = trim((string)($_POST['username'] ?? ''));
+$error = '';
 
-    if (!preg_match('/^[A-Za-z0-9_.\-]{3,30}$/', $name)) {
-        flash_set('err', 'Nickname 3-30 karakter, hanya huruf, angka, titik, garis bawah, atau strip.');
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $nama_baru = trim($_POST['username'] ?? '');
+
+    if (!preg_match('/^[A-Za-z0-9_.-]{3,30}$/', $nama_baru)) {
+        $error = 'Nickname 3-30 karakter: huruf, angka, titik, garis bawah, atau strip.';
     } else {
-        try {
-            $chk = db()->prepare('SELECT 1 FROM users WHERE username = ? AND user_id <> ?');
-            $chk->execute([$name, $user['user_id']]);
-            if ($chk->fetchColumn()) {
-                flash_set('err', 'Nickname itu sudah dipakai pengguna lain.');
-            } else {
-                $up = db()->prepare('UPDATE users SET username = ? WHERE user_id = ?');
-                $up->execute([$name, $user['user_id']]);
-                flash_set('ok', 'Nickname diganti menjadi ' . $name . '.');
-            }
-        } catch (PDOException $ex) {
-            flash_set('err', 'Nickname gagal diganti. Coba lagi.');
+        // Pastikan belum dipakai orang lain (user_id <> milik sendiri)
+        $dipakai = ambil_satu("SELECT user_id FROM users WHERE username = ? AND user_id <> ?", 'si', [$nama_baru, $user['user_id']]);
+        if ($dipakai !== null) {
+            $error = 'Nickname itu sudah dipakai pengguna lain.';
+        } else {
+            jalankan("UPDATE users SET username = ? WHERE user_id = ?", 'si', [$nama_baru, $user['user_id']]);
+            set_pesan('ok', 'Nickname diganti menjadi ' . $nama_baru . '.');
+            header('Location: index.php');
+            exit;
         }
     }
 }
-redirect('index.php');
+
+$judul_halaman = 'Ganti nickname';
+include 'header.php';
+?>
+
+<section class="form-card">
+    <h1 class="form-title">Ganti nickname</h1>
+
+    <?php if ($error != ''): ?>
+        <p class="form-error"><?= h($error) ?></p>
+    <?php endif; ?>
+
+    <form method="post">
+        <label for="username">Nickname baru</label>
+        <input id="username" name="username" type="text" value="<?= h($user['username']) ?>" required minlength="3" maxlength="30">
+        <p class="hint">3-30 karakter: huruf, angka, titik, garis bawah, atau strip.</p>
+        <button type="submit" class="btn btn-block">Simpan nickname</button>
+    </form>
+</section>
+
+<?php include 'footer.php'; ?>

@@ -305,3 +305,9 @@ td .btn { width: auto; }
   * { transition: none !important; scroll-behavior: auto !important; }
   .card:hover, .hub:hover, .btn:hover:not(:disabled) { transform: none; }
 }
+
+/* ---------- Menu akun memakai <details> ---------- */
+details.avatar-wrap > summary { list-style: none; }
+details.avatar-wrap > summary::-webkit-details-marker { display: none; }
+.menu a { display: block; padding: 12px 16px; text-decoration: none; font-weight: 600; font-size: .92rem; }
+.menu a:hover, .menu a:focus-visible { background: var(--accent); }
