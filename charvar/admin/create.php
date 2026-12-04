@@ -84,6 +84,7 @@ include '../header.php';
             <label for="gambar_karakter">Images</label>
             <div class="field">
                 <input id="gambar_karakter" name="gambar" type="file" accept="image/*" required data-preview="#pratinjau_karakter">
+                <p class="form-hint">Gunakan gambar potrait dengan rasio 9:16</p>
                 <img id="pratinjau_karakter" class="preview" alt="Pratinjau gambar" hidden>
             </div>
 
@@ -115,6 +116,7 @@ include '../header.php';
             <label for="gambar_game">Images</label>
             <div class="field">
                 <input id="gambar_game" name="gambar" type="file" accept="image/*" required data-preview="#pratinjau_game">
+                <p class="form-hint">Gunakan gambar potrait dengan rasio 9:16</p>
                 <img id="pratinjau_game" class="preview" alt="Pratinjau gambar" hidden>
             </div>
         </div>

@@ -166,7 +166,7 @@ p { margin: 0; }
 /* ---------- Pemenang minggu lalu ---------- */
 .winner { display: flex; align-items: center; gap: 18px; padding: 14px 20px 14px 14px; margin-bottom: 18px; border-radius: 18px; border: 1px solid rgba(244, 194, 77, .6); background: linear-gradient(100deg, rgba(244, 194, 77, .14), rgba(244, 194, 77, .02)), var(--surface); }
 .winner-art { width: 84px; height: 84px; border-radius: 14px; overflow: hidden; flex: none; }
-.winner-art img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.winner-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; }
 .winner-tag { color: var(--gold); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
 .winner-name { font-family: var(--font-head); font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
 .winner-meta { color: var(--muted); }
@@ -181,7 +181,7 @@ p { margin: 0; }
 .pod-art { aspect-ratio: 16 / 9; background: var(--bg-2); }
 .pod-1 .pod-art { aspect-ratio: 4 / 3; }
 .pod-art .ph span { font-size: 2.6rem; }
-.pod-art img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.pod-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; }
 .pod-rank { position: absolute; top: 10px; left: 10px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-head); font-weight: 700; color: #14161f; background: var(--silver); }
 .pod-1 .pod-rank { background: var(--gold); }
 .pod-3 .pod-rank { background: var(--bronze); }
@@ -195,7 +195,7 @@ p { margin: 0; }
 .lb-row { display: grid; grid-template-columns: 40px 56px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px 16px 10px 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; }
 .lb-rank { text-align: center; font-family: var(--font-head); font-weight: 700; color: var(--accent-soft); }
 .lb-thumb { width: 56px; height: 56px; border-radius: 12px; overflow: hidden; background: var(--bg-2); }
-.lb-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.lb-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; }
 .lb-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lb-name { font-weight: 700; overflow-wrap: anywhere; }
 .lb-game { color: var(--muted); font-size: .85rem; }
@@ -205,11 +205,11 @@ p { margin: 0; }
 .lb-votes b { color: var(--text); font-family: var(--font-head); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 
 /* ---------- Kartu karakter ---------- */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 18px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
 .card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; transition: transform .18s, border-color .18s, box-shadow .18s; }
 .card:hover { transform: translateY(-4px); border-color: var(--accent-soft); box-shadow: 0 12px 30px rgba(124, 58, 237, .28); }
 .card.is-picked { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
-.card-media { position: relative; aspect-ratio: 3 / 4; background: var(--bg-2); }
+.card-media { position: relative; aspect-ratio: 9 / 16; background: var(--bg-2); }
 .card-media img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .card-media::after { content: ""; position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(transparent, rgba(11, 13, 21, .8)); pointer-events: none; }
 .card-tag, .star, .badge { z-index: 2; }
@@ -226,86 +226,6 @@ p { margin: 0; }
 .card-votes b { color: var(--text); font-variant-numeric: tabular-nums; }
 .card-body .btn, .card-body form { margin-top: auto; }
 .card-body form { margin-bottom: 0; }
-
-/* ---------- Katalog Game (grid ala Nexus Mods / Steam) ---------- */
-.game-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 20px;
-}
-.game-card {
-  display: flex;
-  flex-direction: column;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  overflow: hidden;
-  text-decoration: none;
-  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
-}
-.game-card:hover,
-.game-card:focus-visible {
-  transform: translateY(-4px);
-  border-color: var(--accent-soft);
-  box-shadow: 0 12px 30px rgba(124, 58, 237, .28);
-}
-.game-cover {
-  position: relative;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  background: var(--bg-2);
-}
-.game-cover img,
-.game-cover .ph {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform .35s ease;
-}
-.game-card:hover .game-cover img,
-.game-card:hover .game-cover .ph,
-.game-card:focus-visible .game-cover img,
-.game-card:focus-visible .game-cover .ph {
-  transform: scale(1.06);
-}
-.game-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(11, 13, 21, .68);
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity .25s ease;
-}
-.game-card:hover .game-overlay,
-.game-card:focus-visible .game-overlay {
-  opacity: 1;
-}
-.game-overlay .btn {
-  transform: translateY(6px);
-  transition: transform .25s ease, filter .15s;
-}
-.game-card:hover .game-overlay .btn,
-.game-card:focus-visible .game-overlay .btn {
-  transform: translateY(0);
-}
-.game-info {
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.game-title {
-  color: var(--text);
-  font-size: 1.02rem;
-  overflow-wrap: anywhere;
-}
-.game-meta {
-  color: var(--muted);
-  font-size: .85rem;
-}
 
 /* ---------- Kuota vote ---------- */
 .quota { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 12px; padding: 11px 16px; margin-bottom: 18px; }
@@ -330,7 +250,7 @@ input:focus, select:focus { border-color: var(--accent-soft); outline: none; box
 .form-error { background: rgba(217, 74, 74, .15); border: 1px solid rgba(255, 107, 107, .55); border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-weight: 600; }
 .form-alt { text-align: center; margin-top: 18px; }
 .form-alt a:not(.btn) { color: var(--accent-soft); font-weight: 600; }
-.preview { margin-top: 8px; max-height: 160px; width: auto; border-radius: 10px; background: var(--bg-2); }
+.preview { margin-top: 8px; max-height: 240px; width: auto; border-radius: 10px; background: var(--bg-2); }
 code { background: var(--bg-2); padding: 1px 6px; border-radius: 6px; }
 
 /* ---------- Admin ---------- */
@@ -380,13 +300,10 @@ td .btn { width: auto; }
   .admin-form .row label { margin-top: 14px; }
   .admin-form .row .field { margin-top: 0; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-  .game-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
-  .card:hover, .hub:hover, .game-card:hover, .game-card:focus-visible, .btn:hover:not(:disabled) { transform: none; }
-  .game-card:hover .game-cover img, .game-card:hover .game-cover .ph,
-  .game-card:focus-visible .game-cover img, .game-card:focus-visible .game-cover .ph { transform: none; }
+  .card:hover, .hub:hover, .btn:hover:not(:disabled) { transform: none; }
 }
 
 /* ---------- Menu akun memakai <details> ---------- */
