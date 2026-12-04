@@ -29,7 +29,7 @@ Deskripsi game dapat diisi atau diedit admin lewat menu **Create**.
 | `login.php`, `register.php`, `logout.php`, `profile.php` | Akun user |
 | `vote.php` | Memproses vote (tanpa tampilan, lalu kembali ke halaman asal) |
 | `favorite.php` | Memproses favorit (dipanggil JavaScript, hasil berupa JSON) |
-| `admin/create.php`, `edit.php`, `delete.php` | Halaman admin untuk menambah data dan mengelola deskripsi game |
+| `admin/create.php`, `edit.php`, `delete.php` | Halaman admin untuk menambah data dan mengedit game serta karakter |
 | `assets/js/app.js` | Semua JavaScript (4 fitur kecil) |
 | `database.sql` | Struktur tabel dan data contoh |
 
