@@ -19,6 +19,7 @@ $adalah_admin = ($user !== null && $user['role'] == 'admin');
 // Daftar menu: [kode, file tujuan, tulisan]
 $menu = [
     ['home', 'index.php', 'Home'],
+    ['games', 'games.php', 'Games'],
     ['characters', 'characters.php', 'Characters'],
     ['favorites', 'favorites.php', 'Favorites'],
 ];

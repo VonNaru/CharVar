@@ -227,6 +227,86 @@ p { margin: 0; }
 .card-body .btn, .card-body form { margin-top: auto; }
 .card-body form { margin-bottom: 0; }
 
+/* ---------- Katalog Game (grid ala Nexus Mods / Steam) ---------- */
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+}
+.game-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  text-decoration: none;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.game-card:hover,
+.game-card:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--accent-soft);
+  box-shadow: 0 12px 30px rgba(124, 58, 237, .28);
+}
+.game-cover {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+.game-cover img,
+.game-cover .ph {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .35s ease;
+}
+.game-card:hover .game-cover img,
+.game-card:hover .game-cover .ph,
+.game-card:focus-visible .game-cover img,
+.game-card:focus-visible .game-cover .ph {
+  transform: scale(1.06);
+}
+.game-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 13, 21, .68);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+.game-card:hover .game-overlay,
+.game-card:focus-visible .game-overlay {
+  opacity: 1;
+}
+.game-overlay .btn {
+  transform: translateY(6px);
+  transition: transform .25s ease, filter .15s;
+}
+.game-card:hover .game-overlay .btn,
+.game-card:focus-visible .game-overlay .btn {
+  transform: translateY(0);
+}
+.game-info {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.game-title {
+  color: var(--text);
+  font-size: 1.02rem;
+  overflow-wrap: anywhere;
+}
+.game-meta {
+  color: var(--muted);
+  font-size: .85rem;
+}
+
 /* ---------- Kuota vote ---------- */
 .quota { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 12px; padding: 11px 16px; margin-bottom: 18px; }
 .quota[data-used="0"] .q-used, .quota[data-used="1"] .q-open { display: none; }
@@ -300,10 +380,13 @@ td .btn { width: auto; }
   .admin-form .row label { margin-top: 14px; }
   .admin-form .row .field { margin-top: 0; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .game-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
-  .card:hover, .hub:hover, .btn:hover:not(:disabled) { transform: none; }
+  .card:hover, .hub:hover, .game-card:hover, .game-card:focus-visible, .btn:hover:not(:disabled) { transform: none; }
+  .game-card:hover .game-cover img, .game-card:hover .game-cover .ph,
+  .game-card:focus-visible .game-cover img, .game-card:focus-visible .game-cover .ph { transform: none; }
 }
 
 /* ---------- Menu akun memakai <details> ---------- */
