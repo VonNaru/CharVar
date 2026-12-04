@@ -11,6 +11,9 @@ dan komentar Indonesian supaya mudah dipelajari.
 
 Jika MySQL Anda memakai user atau password lain, ubah 4 baris di bagian atas `koneksi.php` (dan `install.php`).
 Alternatif manual: import `database.sql` lewat phpMyAdmin (password admin bawaan: `Admin123!`, segera ganti).
+Jika database CharVar sudah terpasang, tambahkan kolom deskripsi satu kali lewat phpMyAdmin:
+`ALTER TABLE games ADD COLUMN description VARCHAR(1000) NOT NULL DEFAULT '';`
+Deskripsi game dapat diisi atau diedit admin lewat menu **Create**.
 
 ## Peta file
 | File | Fungsi |
@@ -20,12 +23,13 @@ Alternatif manual: import `database.sql` lewat phpMyAdmin (password admin bawaan
 | `header.php`, `footer.php` | Kerangka HTML yang sama untuk semua halaman |
 | `kartu.php`, `kuota.php`, `chip_game.php` | Potongan HTML yang dipakai berulang (kartu karakter, kotak kuota, filter game) |
 | `index.php` | Beranda: statistik, pemenang minggu lalu, leaderboard |
+| `games.php` | Katalog game dan jumlah karakter |
 | `characters.php` | Daftar karakter, bintang favorit, tombol VOTE |
 | `favorites.php`, `history.php` | Daftar favorit, riwayat vote |
 | `login.php`, `register.php`, `logout.php`, `profile.php` | Akun user |
 | `vote.php` | Memproses vote (tanpa tampilan, lalu kembali ke halaman asal) |
 | `favorite.php` | Memproses favorit (dipanggil JavaScript, hasil berupa JSON) |
-| `admin/create.php`, `edit.php`, `delete.php` | Halaman admin |
+| `admin/create.php`, `edit.php`, `delete.php` | Halaman admin untuk menambah data dan mengelola deskripsi game |
 | `assets/js/app.js` | Semua JavaScript (4 fitur kecil) |
 | `database.sql` | Struktur tabel dan data contoh |
 

@@ -12,7 +12,7 @@ if (isset($_GET['sort']) && $_GET['sort'] == 'votes') {
 }
 
 // ---------- 3. AMBIL DATA ----------
-$daftar_game = ambil_semua("SELECT game_id, game_name, image_url FROM games ORDER BY game_name");
+$daftar_game = ambil_semua("SELECT game_id, game_name, image_url, description FROM games ORDER BY game_name");
 
 // Subquery (SELECT COUNT(*) ...) menghitung vote tiap karakter
 $sql = "SELECT c.character_id, c.character_name, c.image_url, g.game_name,
@@ -39,9 +39,11 @@ if ($user !== null) {
 }
 
 $judul_game = 'All Games';
+$game_dipilih = null;
 foreach ($daftar_game as $g) {
     if ($g['game_id'] == $game_id) {
         $judul_game = $g['game_name'];
+        $game_dipilih = $g;
     }
 }
 
@@ -58,6 +60,13 @@ include 'header.php';
     <h1>Characters</h1>
     <p>Pilih karakter favoritmu, simpan dengan bintang, lalu gunakan suara mingguanmu.</p>
 </div>
+
+<?php if ($game_dipilih !== null && $game_dipilih['description'] != ''): ?>
+    <section class="game-description panel">
+        <h2>Tentang <?= h($game_dipilih['game_name']) ?></h2>
+        <p><?= h($game_dipilih['description']) ?></p>
+    </section>
+<?php endif; ?>
 
 <?php include 'chip_game.php'; ?>
 <?php include 'kuota.php'; ?>
