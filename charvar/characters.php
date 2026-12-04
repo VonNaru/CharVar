@@ -1,72 +1,96 @@
-
 <?php
-require __DIR__ . '/includes/bootstrap.php';
+// ============ HALAMAN CHARACTERS (daftar karakter, favorit, vote) ============
 
-$user   = current_user();
-$games  = get_games();
-$gameId = valid_game_id($games, (int)($_GET['game'] ?? 0));
+// ---------- 1. PERSIAPAN ----------
+require 'fungsi.php';
 
-$sort = (($_GET['sort'] ?? 'name') === 'votes') ? 'votes' : 'name';
-$sql = 'SELECT c.character_id, c.character_name, c.image_url, g.game_name,
+// ---------- 2. PARAMETER URL ----------
+$game_id = isset($_GET['game']) ? (int)$_GET['game'] : 0;
+$urut = 'name';                                     // urutan: 'name' (A-Z) atau 'votes' (terpopuler)
+if (isset($_GET['sort']) && $_GET['sort'] == 'votes') {
+    $urut = 'votes';
+}
+
+// ---------- 3. AMBIL DATA ----------
+$daftar_game = ambil_semua("SELECT game_id, game_name, image_url FROM games ORDER BY game_name");
+
+// Subquery (SELECT COUNT(*) ...) menghitung vote tiap karakter
+$sql = "SELECT c.character_id, c.character_name, c.image_url, g.game_name,
                (SELECT COUNT(*) FROM votes v WHERE v.character_id = c.character_id) AS total
-        FROM characters c JOIN games g ON g.game_id = c.game_id'
-     . ($gameId ? ' WHERE c.game_id = ?' : '')
-     . ($sort === 'votes' ? ' ORDER BY total DESC, c.character_name' : ' ORDER BY c.character_name');
-$st = db()->prepare($sql);
-$st->execute($gameId ? [$gameId] : []);
-$chars = $st->fetchAll();
+        FROM characters c
+        JOIN games g ON g.game_id = c.game_id";
+if ($game_id > 0) {
+    $sql .= " WHERE c.game_id = " . $game_id;
+}
+if ($urut == 'votes') {
+    $sql .= " ORDER BY total DESC, c.character_name";
+} else {
+    $sql .= " ORDER BY c.character_name";
+}
+$karakter = ambil_semua($sql);
 
-$favIds = [];
-$used = false;
-$pickedId = null;
-if ($user) {
-    $f = db()->prepare('SELECT character_id FROM favorites WHERE user_id = ?');
-    $f->execute([$user['user_id']]);
-    $favIds = array_map('intval', array_column($f->fetchAll(), 'character_id'));
-    $vote = user_vote_this_week((int)$user['user_id']);
-    $used = $vote !== null;
-    $pickedId = $vote ? (int)$vote['character_id'] : null;
+// Daftar id karakter yang sudah difavoritkan user (supaya bintangnya menyala)
+$id_favorit = [];
+if ($user !== null) {
+    $favorit_user = ambil_semua("SELECT character_id FROM favorites WHERE user_id = ?", 'i', [$user['user_id']]);
+    foreach ($favorit_user as $baris) {
+        $id_favorit[] = (int)$baris['character_id'];
+    }
 }
 
-$heading = 'All Games';
-foreach ($games as $g) {
-    if ((int)$g['game_id'] === $gameId) { $heading = $g['game_name']; }
+$judul_game = 'All Games';
+foreach ($daftar_game as $g) {
+    if ($g['game_id'] == $game_id) {
+        $judul_game = $g['game_name'];
+    }
 }
 
-$pageTitle = 'Ingame Character';
-$active    = 'characters';
-require __DIR__ . '/includes/header.php';
+$halaman_ini = 'characters.php';
+$extra_query = ($urut == 'votes') ? 'sort=votes' : '';
 
-page_head('Characters', 'Pilih karakter favoritmu, simpan dengan bintang, lalu gunakan suara mingguanmu.');
-game_tabs($games, $gameId, 'characters.php', $sort === 'votes' ? ['sort' => 'votes'] : []);
-render_quota();
-$sortLink = fn(string $k): string => url('characters.php?' . http_build_query(array_filter(['game' => $gameId ?: null, 'sort' => $k === 'votes' ? 'votes' : null])));
+// ---------- 4. TAMPILKAN HTML ----------
+$judul_halaman = 'Characters';
+$menu_aktif = 'characters';
+include 'header.php';
 ?>
-<section class="panel panel-gray" aria-labelledby="chars-title">
+
+<div class="page-head">
+    <h1>Characters</h1>
+    <p>Pilih karakter favoritmu, simpan dengan bintang, lalu gunakan suara mingguanmu.</p>
+</div>
+
+<?php include 'chip_game.php'; ?>
+<?php include 'kuota.php'; ?>
+
+<section class="panel">
     <div class="panel-head">
-        <h2 class="panel-title" id="chars-title"><?= e($heading) ?> <small class="count"><?= count($chars) ?> karakter</small></h2>
+        <h2 class="panel-title"><?= h($judul_game) ?> <small class="count"><?= count($karakter) ?> karakter</small></h2>
         <div class="toolbar">
-            <input type="search" class="search" placeholder="Cari karakter" data-filter="#char-grid" aria-label="Cari karakter">
-            <div class="seg" role="group" aria-label="Urutkan">
-                <a href="<?= e($sortLink('name')) ?>" class="<?= $sort === 'name' ? 'is-active' : '' ?>">A-Z</a>
-                <a href="<?= e($sortLink('votes')) ?>" class="<?= $sort === 'votes' ? 'is-active' : '' ?>">Terpopuler</a>
+            <input type="search" class="search" placeholder="Cari karakter" data-filter="#daftar-kartu" aria-label="Cari karakter">
+            <div class="seg">
+                <a href="characters.php<?= $game_id > 0 ? '?game=' . $game_id : '' ?>" class="<?= $urut == 'name' ? 'is-active' : '' ?>">A-Z</a>
+                <a href="characters.php?sort=votes<?= $game_id > 0 ? '&game=' . $game_id : '' ?>" class="<?= $urut == 'votes' ? 'is-active' : '' ?>">Terpopuler</a>
             </div>
         </div>
     </div>
-    <?php if (!$chars): ?>
+
+    <?php if (count($karakter) == 0): ?>
         <p class="empty">Belum ada karakter di sini.</p>
     <?php else: ?>
-        <div class="grid" id="char-grid">
-            <?php foreach ($chars as $c): ?>
-                <?php render_card($c, [
-                    'mode'   => 'vote',
-                    'fav'    => in_array((int)$c['character_id'], $favIds, true),
-                    'used'   => $used,
-                    'picked' => $pickedId === (int)$c['character_id'],
-                ]); ?>
+        <div class="grid" id="daftar-kartu">
+            <?php foreach ($karakter as $c): ?>
+                <?php
+                // Siapkan variabel untuk kartu.php
+                $mode = 'vote';
+                $favorit = in_array((int)$c['character_id'], $id_favorit);
+                $dipilih = ((int)$c['character_id'] == $id_dipilih);
+                $halaman = 'characters';
+                include 'kartu.php';
+                ?>
             <?php endforeach; ?>
         </div>
         <p class="empty" data-empty-search hidden>Tidak ada karakter yang cocok dengan pencarianmu.</p>
     <?php endif; ?>
 </section>
-<?php require __DIR__ . '/includes/footer.php'; ?>
+
+<?php include 'footer.php'; ?>

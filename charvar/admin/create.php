@@ -1,88 +1,98 @@
 <?php
-require __DIR__ . '/../includes/bootstrap.php';
+// ============ ADMIN: TAMBAH KARAKTER & GAME ============
 
-require_admin();
-$games  = get_games();
-$errors = ['character' => '', 'game' => ''];
-$old    = ['char_name' => '', 'char_game' => 0, 'game_name' => ''];
+$root = '../';                  // file ini ada di dalam folder admin, jadi naik satu folder
+require '../fungsi.php';
+wajib_admin();                  // selain admin akan ditolak
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_csrf();
-    $action = $_POST['action'] ?? '';
+$error_karakter = '';
+$error_game = '';
+$isi_nama_karakter = '';
+$isi_game_dipilih = 0;
+$isi_nama_game = '';
 
-    if ($action === 'character') {
-        $name   = trim((string)($_POST['character_name'] ?? ''));
-        $gameId = valid_game_id($games, (int)($_POST['game_id'] ?? 0));
-        $old['char_name'] = $name;
-        $old['char_game'] = $gameId;
-        $path = null;
+$daftar_game = ambil_semua("SELECT game_id, game_name FROM games ORDER BY game_name");
 
-        if ($name === '' || mb_strlen($name) > 100) {
-            $errors['character'] = 'Nama karakter wajib diisi (maksimal 100 karakter).';
-        } elseif ($gameId === 0) {
-            $errors['character'] = 'Pilih judul game terlebih dulu. Tambahkan game baru jika belum ada.';
+// ---------- PROSES FORM ----------
+// Halaman ini punya 2 form. Input tersembunyi "aksi" membedakan form mana yang dikirim.
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $aksi = $_POST['aksi'] ?? '';
+
+    if ($aksi == 'karakter') {
+        $nama = trim($_POST['nama'] ?? '');
+        $game_id = (int)($_POST['game_id'] ?? 0);
+        $isi_nama_karakter = $nama;
+        $isi_game_dipilih = $game_id;
+
+        if ($nama == '') {
+            $error_karakter = 'Nama karakter wajib diisi.';
+        } elseif ($game_id == 0) {
+            $error_karakter = 'Pilih judul game terlebih dulu. Tambahkan game baru jika belum ada.';
         } else {
-            try {
-                $path = save_upload($_FILES['image'] ?? [], 'characters');
-                $ins = db()->prepare('INSERT INTO characters (character_name, game_id, image_url) VALUES (?, ?, ?)');
-                $ins->execute([$name, $gameId, $path]);
-                flash_set('ok', 'Karakter ' . $name . ' ditambahkan dan langsung muncul di halaman Ingame Character.');
-                redirect('admin/create.php');
-            } catch (RuntimeException $ex) {
-                $errors['character'] = $ex->getMessage();
-            } catch (PDOException $ex) {
-                delete_upload($path);
-                $errors['character'] = 'Karakter gagal disimpan. Coba lagi.';
+            $hasil = upload_gambar($_FILES['gambar'], 'characters');
+            if ($hasil['error'] != '') {
+                $error_karakter = $hasil['error'];
+            } else {
+                jalankan("INSERT INTO characters (character_name, game_id, image_url) VALUES (?, ?, ?)", 'sis', [$nama, $game_id, $hasil['path']]);
+                set_pesan('ok', 'Karakter ' . $nama . ' ditambahkan dan langsung muncul di halaman Characters.');
+                header('Location: create.php');
+                exit;
             }
         }
-    } elseif ($action === 'game') {
-        $name = trim((string)($_POST['game_name'] ?? ''));
-        $old['game_name'] = $name;
-        $path = null;
+    }
 
-        if ($name === '' || mb_strlen($name) > 100) {
-            $errors['game'] = 'Nama game wajib diisi (maksimal 100 karakter).';
+    if ($aksi == 'game') {
+        $nama = trim($_POST['nama'] ?? '');
+        $isi_nama_game = $nama;
+
+        if ($nama == '') {
+            $error_game = 'Nama game wajib diisi.';
+        } elseif (ambil_satu("SELECT game_id FROM games WHERE game_name = ?", 's', [$nama]) !== null) {
+            $error_game = 'Nama game itu sudah ada.';
         } else {
-            try {
-                $path = save_upload($_FILES['image'] ?? [], 'games');
-                $ins = db()->prepare('INSERT INTO games (game_name, image_url) VALUES (?, ?)');
-                $ins->execute([$name, $path]);
-                flash_set('ok', 'Game ' . $name . ' ditambahkan.');
-                redirect('admin/create.php');
-            } catch (RuntimeException $ex) {
-                $errors['game'] = $ex->getMessage();
-            } catch (PDOException $ex) {
-                delete_upload($path);
-                $errors['game'] = ($ex->getCode() === '23000') ? 'Nama game itu sudah ada.' : 'Game gagal disimpan. Coba lagi.';
+            $hasil = upload_gambar($_FILES['gambar'], 'games');
+            if ($hasil['error'] != '') {
+                $error_game = $hasil['error'];
+            } else {
+                jalankan("INSERT INTO games (game_name, image_url) VALUES (?, ?)", 'ss', [$nama, $hasil['path']]);
+                set_pesan('ok', 'Game ' . $nama . ' ditambahkan.');
+                header('Location: create.php');
+                exit;
             }
         }
     }
 }
 
-$pageTitle = 'Create';
-$active    = 'create';
-require __DIR__ . '/../includes/header.php';
+// ---------- TAMPILKAN HTML ----------
+$judul_halaman = 'Create';
+$menu_aktif = 'create';
+include '../header.php';
 ?>
-<section class="admin-box" aria-labelledby="t-char">
-    <h2 id="t-char">Tambah character baru</h2>
+
+<section class="admin-box">
+    <h2>Tambah character baru</h2>
+    <!-- enctype="multipart/form-data" WAJIB untuk form yang mengirim file -->
     <form class="admin-form" method="post" enctype="multipart/form-data">
-        <?= csrf_field() ?>
-        <input type="hidden" name="action" value="character">
-        <?php if ($errors['character']): ?><p class="form-error" role="alert" style="margin-top:14px"><?= e($errors['character']) ?></p><?php endif; ?>
+        <input type="hidden" name="aksi" value="karakter">
+        <?php if ($error_karakter != ''): ?>
+            <p class="form-error" style="margin-top:14px"><?= h($error_karakter) ?></p>
+        <?php endif; ?>
         <div class="row">
-            <label for="character_name">Nama character</label>
-            <div class="field"><input id="character_name" name="character_name" type="text" maxlength="100" required value="<?= e($old['char_name']) ?>" placeholder="Masukkan nama"></div>
-            <label for="char_image">Images</label>
+            <label for="nama_karakter">Nama character</label>
+            <div class="field"><input id="nama_karakter" name="nama" type="text" maxlength="100" required value="<?= h($isi_nama_karakter) ?>" placeholder="Masukkan nama"></div>
+
+            <label for="gambar_karakter">Images</label>
             <div class="field">
-                <input id="char_image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required data-preview="#char_preview">
-                <img id="char_preview" class="preview" alt="Pratinjau gambar karakter" hidden>
+                <input id="gambar_karakter" name="gambar" type="file" accept="image/*" required data-preview="#pratinjau_karakter">
+                <img id="pratinjau_karakter" class="preview" alt="Pratinjau gambar" hidden>
             </div>
-            <label for="game_id">Games</label>
+
+            <label for="game_karakter">Games</label>
             <div class="field">
-                <select id="game_id" name="game_id" required>
+                <select id="game_karakter" name="game_id" required>
                     <option value="">Pilih judul games</option>
-                    <?php foreach ($games as $g): ?>
-                        <option value="<?= (int)$g['game_id'] ?>" <?= $old['char_game'] === (int)$g['game_id'] ? 'selected' : '' ?>><?= e($g['game_name']) ?></option>
+                    <?php foreach ($daftar_game as $g): ?>
+                        <option value="<?= (int)$g['game_id'] ?>" <?= $isi_game_dipilih == $g['game_id'] ? 'selected' : '' ?>><?= h($g['game_name']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -91,22 +101,25 @@ require __DIR__ . '/../includes/header.php';
     </form>
 </section>
 
-<section class="admin-box" aria-labelledby="t-game">
-    <h2 id="t-game">Tambah game baru</h2>
+<section class="admin-box">
+    <h2>Tambah game baru</h2>
     <form class="admin-form" method="post" enctype="multipart/form-data">
-        <?= csrf_field() ?>
-        <input type="hidden" name="action" value="game">
-        <?php if ($errors['game']): ?><p class="form-error" role="alert" style="margin-top:14px"><?= e($errors['game']) ?></p><?php endif; ?>
+        <input type="hidden" name="aksi" value="game">
+        <?php if ($error_game != ''): ?>
+            <p class="form-error" style="margin-top:14px"><?= h($error_game) ?></p>
+        <?php endif; ?>
         <div class="row">
-            <label for="game_name">Nama game</label>
-            <div class="field"><input id="game_name" name="game_name" type="text" maxlength="100" required value="<?= e($old['game_name']) ?>" placeholder="Masukkan nama"></div>
-            <label for="game_image">Images</label>
+            <label for="nama_game">Nama game</label>
+            <div class="field"><input id="nama_game" name="nama" type="text" maxlength="100" required value="<?= h($isi_nama_game) ?>" placeholder="Masukkan nama"></div>
+
+            <label for="gambar_game">Images</label>
             <div class="field">
-                <input id="game_image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required data-preview="#game_preview">
-                <img id="game_preview" class="preview" alt="Pratinjau gambar game" hidden>
+                <input id="gambar_game" name="gambar" type="file" accept="image/*" required data-preview="#pratinjau_game">
+                <img id="pratinjau_game" class="preview" alt="Pratinjau gambar" hidden>
             </div>
         </div>
         <div class="actions"><button type="submit" class="btn">Create</button></div>
     </form>
 </section>
-<?php require __DIR__ . '/../includes/footer.php'; ?>
+
+<?php include '../footer.php'; ?>
