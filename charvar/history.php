@@ -1,7 +1,7 @@
 <?php
 // ============ HALAMAN RIWAYAT VOTE ============
 
-require 'fungsi.php';
+require __DIR__ . '/includes/fungsi.php';
 wajib_login();
 
 // Ambil semua vote milik user ini, terbaru di atas
@@ -19,7 +19,7 @@ $riwayat = ambil_semua(
 
 $judul_halaman = 'Riwayat Vote';
 $menu_aktif = 'history';
-include 'header.php';
+include __DIR__ . '/includes/header.php';
 ?>
 
 <div class="page-head">
@@ -27,7 +27,7 @@ include 'header.php';
     <p>Daftar suara yang pernah kamu berikan.</p>
 </div>
 
-<?php include 'kuota.php'; ?>
+<?php include __DIR__ . '/includes/kuota.php'; ?>
 
 <?php if (count($riwayat) == 0): ?>
     <p class="empty">Kamu belum pernah vote. Buka <a href="characters.php">Characters</a> untuk memberi suara pertamamu.</p>
@@ -48,4 +48,4 @@ include 'header.php';
     </div>
 <?php endif; ?>
 
-<?php include 'footer.php'; ?>
+<?php include __DIR__ . '/includes/footer.php'; ?>

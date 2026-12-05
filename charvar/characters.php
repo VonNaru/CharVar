@@ -2,7 +2,7 @@
 // ============ HALAMAN CHARACTERS (daftar karakter, favorit, vote) ============
 
 // ---------- 1. PERSIAPAN ----------
-require 'fungsi.php';
+require __DIR__ . '/includes/fungsi.php';
 
 // ---------- 2. PARAMETER URL ----------
 $game_id = isset($_GET['game']) ? (int)$_GET['game'] : 0;
@@ -53,7 +53,7 @@ $extra_query = ($urut == 'votes') ? 'sort=votes' : '';
 // ---------- 4. TAMPILKAN HTML ----------
 $judul_halaman = 'Characters';
 $menu_aktif = 'characters';
-include 'header.php';
+include __DIR__ . '/includes/header.php';
 ?>
 
 <div class="page-head">
@@ -68,8 +68,8 @@ include 'header.php';
     </section>
 <?php endif; ?>
 
-<?php include 'chip_game.php'; ?>
-<?php include 'kuota.php'; ?>
+<?php include __DIR__ . '/includes/chip_game.php'; ?>
+<?php include __DIR__ . '/includes/kuota.php'; ?>
 
 <section class="panel">
     <div class="panel-head">
@@ -94,7 +94,7 @@ include 'header.php';
                 $favorit = in_array((int)$c['character_id'], $id_favorit);
                 $dipilih = ((int)$c['character_id'] == $id_dipilih);
                 $halaman = 'characters';
-                include 'kartu.php';
+                include __DIR__ . '/includes/kartu.php';
                 ?>
             <?php endforeach; ?>
         </div>
@@ -102,4 +102,4 @@ include 'header.php';
     <?php endif; ?>
 </section>
 
-<?php include 'footer.php'; ?>
+<?php include __DIR__ . '/includes/footer.php'; ?>

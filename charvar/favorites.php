@@ -2,7 +2,7 @@
 // ============ HALAMAN FAVORITES (hanya untuk user yang login) ============
 
 // ---------- 1. PERSIAPAN ----------
-require 'fungsi.php';
+require __DIR__ . '/includes/fungsi.php';
 wajib_login();                                      // tamu otomatis dikirim ke halaman login
 
 // ---------- 2. PARAMETER URL ----------
@@ -30,7 +30,7 @@ $extra_query = '';
 // ---------- 4. TAMPILKAN HTML ----------
 $judul_halaman = 'Favorites';
 $menu_aktif = 'favorites';
-include 'header.php';
+include __DIR__ . '/includes/header.php';
 ?>
 
 <div class="page-head">
@@ -38,8 +38,8 @@ include 'header.php';
     <p>Karakter yang kamu tandai dengan bintang.</p>
 </div>
 
-<?php include 'chip_game.php'; ?>
-<?php include 'kuota.php'; ?>
+<?php include __DIR__ . '/includes/chip_game.php'; ?>
+<?php include __DIR__ . '/includes/kuota.php'; ?>
 
 <section class="panel">
     <div class="panel-head">
@@ -56,7 +56,7 @@ include 'header.php';
             $favorit = true;                        // semua yang tampil di sini pasti favorit
             $dipilih = ((int)$c['character_id'] == $id_dipilih);
             $halaman = 'favorites';
-            include 'kartu.php';
+            include __DIR__ . '/includes/kartu.php';
             ?>
         <?php endforeach; ?>
     </div>
@@ -67,4 +67,4 @@ include 'header.php';
     <p class="empty" data-empty-search hidden>Tidak ada favorit yang cocok dengan pencarianmu.</p>
 </section>
 
-<?php include 'footer.php'; ?>
+<?php include __DIR__ . '/includes/footer.php'; ?>

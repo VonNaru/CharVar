@@ -1,7 +1,7 @@
 <?php
 /*
  * install.php - INSTALLER OTOMATIS (dijalankan sekali).
- * Membaca database.sql lalu menjalankannya: membuat database, tabel, akun admin, dan data contoh.
+ * Membaca database/database.sql lalu menjalankannya: membuat database, tabel, akun admin, dan data contoh.
  * Setelah berhasil, file ini menghapus dirinya sendiri.
  */
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -38,7 +38,7 @@ if ($k !== null && !$sudah_terpasang && $_SERVER['REQUEST_METHOD'] == 'POST') {
     } else {
         try {
             // multi_query menjalankan SEMUA perintah SQL di dalam file sekaligus
-            $sql = file_get_contents(__DIR__ . '/database.sql');
+            $sql = file_get_contents(__DIR__ . '/database/database.sql');
             mysqli_multi_query($k, $sql);
             do {
                 $hasil = mysqli_store_result($k);

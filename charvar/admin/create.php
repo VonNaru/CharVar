@@ -2,7 +2,7 @@
 // ============ ADMIN: TAMBAH KARAKTER & GAME ============
 
 $root = '../';                  // file ini ada di dalam folder admin, jadi naik satu folder
-require '../fungsi.php';
+require __DIR__ . '/../includes/fungsi.php';
 wajib_admin();                  // selain admin akan ditolak
 
 $error_karakter = '';
@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 // ---------- TAMPILKAN HTML ----------
 $judul_halaman = 'Create';
 $menu_aktif = 'create';
-include '../header.php';
+include __DIR__ . '/../includes/header.php';
 ?>
 
 <section class="admin-box">
@@ -177,4 +177,4 @@ include '../header.php';
     <?php endif; ?>
 </section>
 
-<?php include '../footer.php'; ?>
+<?php include __DIR__ . '/../includes/footer.php'; ?>

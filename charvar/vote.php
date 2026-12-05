@@ -5,7 +5,7 @@
 //
 // Alur:  klik VOTE -> form POST ke vote.php -> cek aturan -> simpan vote -> kembali ke halaman
 
-require 'fungsi.php';
+require __DIR__ . '/includes/fungsi.php';
 wajib_login();
 
 // Hanya terima kiriman form (bukan dibuka lewat alamat biasa)

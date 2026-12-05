@@ -2,7 +2,7 @@
 // ============ ADMIN: HAPUS KARAKTER & GAME ============
 
 $root = '../';
-require '../fungsi.php';
+require __DIR__ . '/../includes/fungsi.php';
 wajib_admin();
 
 // ---------- PROSES FORM (hapus) ----------
@@ -61,10 +61,10 @@ $extra_query = '';
 // ---------- TAMPILKAN HTML ----------
 $judul_halaman = 'Delete';
 $menu_aktif = 'delete';
-include '../header.php';
+include __DIR__ . '/../includes/header.php';
 ?>
 
-<?php include '../chip_game.php'; ?>
+<?php include __DIR__ . '/../includes/chip_game.php'; ?>
 
 <section class="panel">
     <div class="panel-head">
@@ -78,7 +78,7 @@ include '../header.php';
     <?php else: ?>
         <div class="grid" id="daftar-kartu">
             <?php foreach ($karakter as $c): ?>
-                <?php $mode = 'delete'; include '../kartu.php'; ?>
+                <?php $mode = 'delete'; include __DIR__ . '/../includes/kartu.php'; ?>
             <?php endforeach; ?>
         </div>
         <p class="empty" data-empty-search hidden>Tidak ada karakter yang cocok dengan pencarianmu.</p>
@@ -111,4 +111,4 @@ include '../header.php';
     </table>
 </div>
 
-<?php include '../footer.php'; ?>
+<?php include __DIR__ . '/../includes/footer.php'; ?>

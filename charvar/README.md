@@ -9,19 +9,31 @@ dan komentar Indonesian supaya mudah dipelajari.
 3. Isi password admin lalu klik **Pasang CharVar**. Database, tabel, akun admin (username `admin`), dan data contoh dibuat otomatis.
    `install.php` lalu menghapus dirinya sendiri.
 
-Jika MySQL Anda memakai user atau password lain, ubah 4 baris di bagian atas `koneksi.php` (dan `install.php`).
-Alternatif manual: import `database.sql` lewat phpMyAdmin (password admin bawaan: `Admin123!`, segera ganti).
+Jika MySQL Anda memakai user atau password lain, ubah 4 baris di bagian atas `config/koneksi.php` (dan `install.php`).
+Alternatif manual: import `database/database.sql` lewat phpMyAdmin (password admin bawaan: `Admin123!`, segera ganti).
 Jika database CharVar sudah terpasang, tambahkan kolom deskripsi satu kali lewat phpMyAdmin:
 `ALTER TABLE games ADD COLUMN description VARCHAR(1000) NOT NULL DEFAULT '';`
 Deskripsi game dapat diisi atau diedit admin lewat menu **Create**.
 
 ## Peta file
+Halaman utama tetap berada di folder proyek agar URL seperti `login.php` dan `characters.php` tidak berubah.
+File pendukung dikelompokkan berdasarkan fungsinya:
+
+| Folder | Isi |
+|---|---|
+| `includes/` | Fungsi umum, kerangka header/footer, dan potongan tampilan yang dipakai ulang |
+| `config/` | Koneksi dan fungsi query database |
+| `database/` | Struktur tabel dan data contoh |
+| `admin/` | Halaman pengelolaan karakter dan game |
+| `assets/` | CSS, JavaScript, dan gambar statis |
+| `uploads/` | Gambar karakter dan game yang diunggah |
+
 | File | Fungsi |
 |---|---|
-| `koneksi.php` | Koneksi MySQL + 3 fungsi query: `ambil_semua()`, `ambil_satu()`, `jalankan()` |
-| `fungsi.php` | Dipanggil di awal tiap halaman: mulai session, cek siapa yang login, status vote, fungsi bantu |
-| `header.php`, `footer.php` | Kerangka HTML yang sama untuk semua halaman |
-| `kartu.php`, `kuota.php`, `chip_game.php` | Potongan HTML yang dipakai berulang (kartu karakter, kotak kuota, filter game) |
+| `config/koneksi.php` | Koneksi MySQL + 3 fungsi query: `ambil_semua()`, `ambil_satu()`, `jalankan()` |
+| `includes/fungsi.php` | Dipanggil di awal tiap halaman: mulai session, cek siapa yang login, status vote, fungsi bantu |
+| `includes/header.php`, `includes/footer.php` | Kerangka HTML yang sama untuk semua halaman |
+| `includes/kartu.php`, `includes/kuota.php`, `includes/chip_game.php` | Potongan HTML yang dipakai berulang (kartu karakter, kotak kuota, filter game) |
 | `index.php` | Beranda: statistik, pemenang minggu lalu, leaderboard |
 | `games.php` | Katalog game dan jumlah karakter |
 | `characters.php` | Daftar karakter, bintang favorit, tombol VOTE |
@@ -31,14 +43,14 @@ Deskripsi game dapat diisi atau diedit admin lewat menu **Create**.
 | `favorite.php` | Memproses favorit (dipanggil JavaScript, hasil berupa JSON) |
 | `admin/create.php`, `edit.php`, `delete.php` | Halaman admin untuk menambah data dan mengedit game serta karakter |
 | `assets/js/app.js` | Semua JavaScript (4 fitur kecil) |
-| `database.sql` | Struktur tabel dan data contoh |
+| `database/database.sql` | Struktur tabel dan data contoh |
 
 ## Pola yang sama di setiap halaman
 Setiap file halaman disusun urut dari atas ke bawah:
-1. **Persiapan**: `require 'fungsi.php';`
+1. **Persiapan**: `require __DIR__ . '/includes/fungsi.php';`
 2. **Baca input**: parameter URL (`$_GET`) atau isian form (`$_POST`)
 3. **Proses / ambil data**: query ke database dengan `ambil_semua()` atau `jalankan()`
-4. **Tampilkan HTML**: `include 'header.php'`, lalu HTML dengan sisipan PHP (`<?= ... ?>`, `foreach`, `if`), lalu `include 'footer.php'`
+4. **Tampilkan HTML**: include `includes/header.php`, lalu HTML dengan sisipan PHP (`<?= ... ?>`, `foreach`, `if`), lalu include `includes/footer.php`
 
 ## Alur fitur utama
 **Login.** Form login mengirim data `POST` ke `login.php`, lalu PHP mencari user di tabel `users` dan memeriksa password
