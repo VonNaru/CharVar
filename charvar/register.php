@@ -1,7 +1,7 @@
 <?php
 // ============ HALAMAN SIGN UP (daftar akun) ============
 
-require 'fungsi.php';
+require __DIR__ . '/includes/fungsi.php';
 
 // Jika sudah login, tidak perlu daftar lagi
 if ($user !== null) {
@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 // ---------- TAMPILKAN HTML ----------
 $judul_halaman = 'Sign up';
 $bare = true;
-include 'header.php';
+include __DIR__ . '/includes/header.php';
 ?>
 
 <section class="form-card">
@@ -74,4 +74,4 @@ include 'header.php';
     <p class="form-alt"><a href="login.php">Sudah punya akun? Masuk</a></p>
 </section>
 
-<?php include 'footer.php'; ?>
+<?php include __DIR__ . '/includes/footer.php'; ?>

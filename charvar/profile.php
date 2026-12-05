@@ -2,7 +2,7 @@
 // ============ GANTI NICKNAME ============
 // Nickname = kolom username di tabel users.
 
-require 'fungsi.php';
+require __DIR__ . '/includes/fungsi.php';
 wajib_login();
 
 $error = '';
@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 }
 
 $judul_halaman = 'Ganti nickname';
-include 'header.php';
+include __DIR__ . '/includes/header.php';
 ?>
 
 <section class="form-card">
@@ -45,4 +45,4 @@ include 'header.php';
     </form>
 </section>
 
-<?php include 'footer.php'; ?>
+<?php include __DIR__ . '/includes/footer.php'; ?>

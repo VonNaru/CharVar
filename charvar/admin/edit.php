@@ -3,7 +3,7 @@
 // Tanpa ?id di alamat -> tampil daftar karakter. Dengan ?id=5 -> tampil form edit karakter nomor 5.
 
 $root = '../';
-require '../fungsi.php';
+require __DIR__ . '/../includes/fungsi.php';
 wajib_admin();
 
 $error = '';
@@ -142,7 +142,7 @@ $halaman_ini = 'edit.php';
 // ---------- TAMPILKAN HTML ----------
 $judul_halaman = 'Edit';
 $menu_aktif = 'edit';
-include '../header.php';
+include __DIR__ . '/../includes/header.php';
 ?>
 
 <?php if ($edit_game !== null): ?>
@@ -222,7 +222,7 @@ include '../header.php';
     </section>
 
 <?php else: ?>
-    <?php $extra_query = ''; include '../chip_game.php'; ?>
+    <?php $extra_query = ''; include __DIR__ . '/../includes/chip_game.php'; ?>
     <section class="panel">
         <div class="panel-head">
             <h2 class="panel-title">Pilih karakter untuk diedit</h2>
@@ -235,7 +235,7 @@ include '../header.php';
         <?php else: ?>
             <div class="grid" id="daftar-kartu">
                 <?php foreach ($karakter as $c): ?>
-                    <?php $mode = 'edit'; include '../kartu.php'; ?>
+                    <?php $mode = 'edit'; include __DIR__ . '/../includes/kartu.php'; ?>
                 <?php endforeach; ?>
             </div>
             <p class="empty" data-empty-search hidden>Tidak ada karakter yang cocok dengan pencarianmu.</p>
@@ -270,4 +270,4 @@ include '../header.php';
     </section>
 <?php endif; ?>
 
-<?php include '../footer.php'; ?>
+<?php include __DIR__ . '/../includes/footer.php'; ?>

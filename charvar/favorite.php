@@ -3,7 +3,7 @@
 // Menerima character_id, lalu menambah atau menghapus favorit (bergantian / toggle).
 // Hasilnya berupa JSON sederhana yang dibaca oleh assets/js/app.js.
 
-require 'fungsi.php';
+require __DIR__ . '/includes/fungsi.php';
 header('Content-Type: application/json');
 
 // Tamu belum boleh memakai favorit

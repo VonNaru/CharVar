@@ -3,7 +3,7 @@
 // Alur halaman ini: (1) persiapan -> (2) baca parameter URL -> (3) ambil data -> (4) tampilkan HTML
 
 // ---------- 1. PERSIAPAN ----------
-require 'fungsi.php';
+require __DIR__ . '/includes/fungsi.php';
 
 // ---------- 2. BACA PARAMETER DARI URL (contoh: index.php?game=2&period=week) ----------
 $game_id = 0;                                   // 0 = semua game
@@ -61,7 +61,7 @@ $halaman_ini = 'index.php';
 // ---------- 4. TAMPILKAN HTML ----------
 $judul_halaman = 'Beranda';
 $menu_aktif = 'home';
-include 'header.php';
+include __DIR__ . '/includes/header.php';
 ?>
 
 <section class="hero">
@@ -110,7 +110,7 @@ include 'header.php';
     <p class="winner-empty">Belum ada pemenang minggu lalu karena belum ada vote yang masuk.</p>
 <?php endif; ?>
 
-<?php include 'chip_game.php'; ?>
+<?php include __DIR__ . '/includes/chip_game.php'; ?>
 
 <section class="panel">
     <div class="panel-head">
@@ -171,4 +171,4 @@ include 'header.php';
     <?php endif; ?>
 </section>
 
-<?php include 'footer.php'; ?>
+<?php include __DIR__ . '/includes/footer.php'; ?>

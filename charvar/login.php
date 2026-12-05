@@ -1,7 +1,7 @@
 <?php
 // ============ HALAMAN LOGIN ============
 
-require 'fungsi.php';
+require __DIR__ . '/includes/fungsi.php';
 
 if ($user !== null) {
     header('Location: index.php');
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 // ---------- TAMPILKAN HTML ----------
 $judul_halaman = 'Login';
 $bare = true;
-include 'header.php';
+include __DIR__ . '/includes/header.php';
 ?>
 
 <section class="form-card">
@@ -63,4 +63,4 @@ include 'header.php';
     <p class="form-alt"><a href="register.php">Belum punya akun? Sign up</a></p>
 </section>
 
-<?php include 'footer.php'; ?>
+<?php include __DIR__ . '/includes/footer.php'; ?>

@@ -2,7 +2,7 @@
 // ============ HALAMAN GAMES (katalog semua game) ============
 
 // ---------- 1. PERSIAPAN ----------
-require 'fungsi.php';
+require __DIR__ . '/includes/fungsi.php';
 
 // ---------- 2. AMBIL DATA ----------
 // LEFT JOIN agar game yang belum memiliki karakter tetap tampil (0 karakter)
@@ -16,7 +16,7 @@ $daftar_game = ambil_semua($sql);
 // ---------- 3. TAMPILKAN HTML ----------
 $judul_halaman = 'Games';
 $menu_aktif = 'games';
-include 'header.php';
+include __DIR__ . '/includes/header.php';
 ?>
 
 <div class="page-head">
@@ -51,4 +51,4 @@ include 'header.php';
     <?php endif; ?>
 </section>
 
-<?php include 'footer.php'; ?>
+<?php include __DIR__ . '/includes/footer.php'; ?>
